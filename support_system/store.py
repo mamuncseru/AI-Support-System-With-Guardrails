@@ -35,6 +35,26 @@ CREATE TABLE IF NOT EXISTS tickets (
     order_id TEXT
 );
 
+CREATE TABLE IF NOT EXISTS traces (
+    trace_id TEXT PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    duration_ms REAL NOT NULL,
+    session_id TEXT,
+    model TEXT,
+    blocked INTEGER NOT NULL DEFAULT 0,
+    escalated INTEGER NOT NULL DEFAULT 0,
+    confidence REAL,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_creation_input_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_input_tokens INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    guardrails TEXT,                    -- JSON summary (no raw PII)
+    tool_calls TEXT,                    -- JSON list
+    spans TEXT,                         -- JSON list
+    reply_preview TEXT
+);
+
 CREATE TABLE IF NOT EXISTS review_queue (
     review_id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL,
@@ -312,6 +332,59 @@ class SupportStore:
                 (datetime.now(timezone.utc).isoformat(), resolved_by, resolution, review_id),
             )
         return self.get_review_item(review_id)
+
+    # -- traces --------------------------------------------------------------
+
+    def add_trace(self, record: dict) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                """INSERT OR REPLACE INTO traces
+                   (trace_id, started_at, duration_ms, session_id, model, blocked,
+                    escalated, confidence, input_tokens, output_tokens,
+                    cache_creation_input_tokens, cache_read_input_tokens, cost_usd,
+                    guardrails, tool_calls, spans, reply_preview)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    record["trace_id"],
+                    record["started_at"],
+                    record["duration_ms"],
+                    record.get("session_id"),
+                    record.get("model"),
+                    int(record.get("blocked", False)),
+                    int(record.get("escalated", False)),
+                    record.get("confidence"),
+                    record.get("input_tokens", 0),
+                    record.get("output_tokens", 0),
+                    record.get("cache_creation_input_tokens", 0),
+                    record.get("cache_read_input_tokens", 0),
+                    record.get("cost_usd", 0.0),
+                    json.dumps(record.get("guardrails")),
+                    json.dumps(record.get("tool_calls")),
+                    json.dumps(record.get("spans")),
+                    record.get("reply_preview"),
+                ),
+            )
+
+    def get_trace(self, trace_id: str) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM traces WHERE trace_id = ?", (trace_id,)
+        ).fetchone()
+        return self._trace_row(row) if row else None
+
+    def list_traces(self, limit: int = 50) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT * FROM traces ORDER BY started_at DESC LIMIT ?", (limit,)
+        )
+        return [self._trace_row(r) for r in rows]
+
+    @staticmethod
+    def _trace_row(row) -> dict:
+        trace = dict(row)
+        for key in ("guardrails", "tool_calls", "spans"):
+            trace[key] = json.loads(trace[key]) if trace[key] else None
+        trace["blocked"] = bool(trace["blocked"])
+        trace["escalated"] = bool(trace["escalated"])
+        return trace
 
     def close(self) -> None:
         self._conn.close()

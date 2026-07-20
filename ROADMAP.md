@@ -28,7 +28,7 @@ One commit per phase.
   `claude-opus-4-8`), structured final answer (answer + confidence + sources +
   escalation request), scripted offline client, confidence scoring +
   escalation policy, human-review queue, tests.
-- [ ] **Phase 6 — Tracing & cost logging**: per-request tracer (spans, token
+- [x] **Phase 6 — Tracing & cost logging**: per-request tracer (spans, token
   usage, cost from pricing table), SQLite + JSONL sinks, wired through
   guardrails → agent → escalation, tests.
 - [ ] **Phase 7 — FastAPI backend**: `/chat`, `/tickets`, `/review-queue`,
