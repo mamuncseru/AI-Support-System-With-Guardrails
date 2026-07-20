@@ -18,7 +18,7 @@ One commit per phase.
   heading-aware markdown chunker, hybrid retrieval (BM25 + embedding cosine,
   reciprocal-rank fusion), deterministic hash embedder for offline use,
   ingest + search API, tests.
-- [ ] **Phase 3 — Mock DB + tools**: SQLite store with seeded mock orders,
+- [x] **Phase 3 — Mock DB + tools**: SQLite store with seeded mock orders,
   tickets table, tool registry (`search_docs`, `lookup_order`,
   `create_ticket`) with JSON schemas + handlers, tests.
 - [ ] **Phase 4 — Input guardrails**: prompt-injection detector (scored
