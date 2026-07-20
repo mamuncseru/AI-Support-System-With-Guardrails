@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Offline scripted model by default; set SUPPORT_LIVE=1 and provide
+      # ANTHROPIC_API_KEY to use claude-opus-4-8.
+      SUPPORT_LIVE: ${SUPPORT_LIVE:-0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - support-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  support-data:

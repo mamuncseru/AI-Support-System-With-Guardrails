@@ -37,7 +37,7 @@ One commit per phase.
 - [x] **Phase 8 — Eval suite + CI**: 50 graded test conversations across
   8 categories, eval runner with programmatic checks + pass-rate threshold,
   JSON/markdown report, GitHub Actions workflow (tests + evals, offline).
-- [ ] **Phase 9 — Deployment + docs**: Dockerfile, `docker-compose.yml`
+- [x] **Phase 9 — Deployment + docs**: Dockerfile, `docker-compose.yml`
   (healthcheck, volume, key passthrough), README with mermaid architecture
   diagram and runbook.
 
