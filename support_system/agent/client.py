@@ -80,7 +80,8 @@ class AnthropicClient:
 
 _ORDER_RE = re.compile(r"\bORD-\d{3,6}\b", re.IGNORECASE)
 _HUMAN_RE = re.compile(
-    r"(speak|talk|connect|transfer)\W+(to\W+)?(a\W+)?(human|person|agent|representative|manager)"
+    r"(speak|talk|connect|transfer)\W+(me\W+)?(with\W+|to\W+)?(a\W+|an\W+)?"
+    r"(human|person|agent|representative|manager)"
     r"|real\s+(person|human)|human\s+being",
     re.IGNORECASE,
 )
@@ -241,8 +242,10 @@ class ScriptedClient:
 
         if search and search.get("results"):
             top = search["results"][0]
-            strong = top["bm25"] >= 4.5 or top["cosine"] >= 0.35
-            medium = top["bm25"] >= 2.5 or top["cosine"] >= 0.2
+            # Both signals for "strong"; BM25 carries "medium" — the hash
+            # embedder's cosine is too noisy to clear the bar on its own.
+            strong = (top["bm25"] >= 4.5 and top["cosine"] >= 0.25) or top["bm25"] >= 8.0
+            medium = top["bm25"] >= 3.5
             snippet = _first_sentences(top["text"], 2)
             if strong or medium:
                 parts.append(f"From our help center ({top['section']}): {snippet}")

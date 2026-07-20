@@ -34,7 +34,7 @@ One commit per phase.
 - [x] **Phase 7 — FastAPI backend**: `/chat`, `/tickets`, `/review-queue`,
   `/traces`, `/health` endpoints, app factory + dependency wiring, integration
   tests via `TestClient`.
-- [ ] **Phase 8 — Eval suite + CI**: 50 graded test conversations across
+- [x] **Phase 8 — Eval suite + CI**: 50 graded test conversations across
   8 categories, eval runner with programmatic checks + pass-rate threshold,
   JSON/markdown report, GitHub Actions workflow (tests + evals, offline).
 - [ ] **Phase 9 — Deployment + docs**: Dockerfile, `docker-compose.yml`
