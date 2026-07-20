@@ -21,7 +21,7 @@ One commit per phase.
 - [x] **Phase 3 — Mock DB + tools**: SQLite store with seeded mock orders,
   tickets table, tool registry (`search_docs`, `lookup_order`,
   `create_ticket`) with JSON schemas + handlers, tests.
-- [ ] **Phase 4 — Input guardrails**: prompt-injection detector (scored
+- [x] **Phase 4 — Input guardrails**: prompt-injection detector (scored
   pattern heuristics), PII redactor (email / phone / credit card / SSN / IBAN),
   guardrail pipeline with block / redact / pass decisions, tests.
 - [ ] **Phase 5 — Agent core**: Anthropic tool-use loop (adaptive thinking,
