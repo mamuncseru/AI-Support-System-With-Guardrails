@@ -53,6 +53,8 @@ class ToolExecutor:
                 "section": f"{r.chunk.title} — {r.chunk.section}",
                 "text": r.chunk.text,
                 "score": round(r.score, 4),
+                "bm25": r.bm25_score,
+                "cosine": r.vector_score,
             }
             for r in results
         ]

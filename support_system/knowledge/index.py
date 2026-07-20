@@ -12,6 +12,16 @@ _token_re = re.compile(r"[a-z0-9]+")
 
 RRF_K = 60
 
+# Function words carry no relevance signal but inflate BM25 scores of long
+# natural-language queries; dropping them keeps raw scores usable as a
+# confidence signal.
+_STOPWORDS = frozenset(
+    """a an and are as at be but by can could did do doe for from get got had
+    ha have he her him hi how i if in into it its me my no not of on or our
+    she should so some than that the their them then there these they thi to
+    u wa we were what when where which who why will with would you your""".split()
+)
+
 
 def _norm(token: str) -> str:
     # Cheap plural folding so "item" matches "items" without a stemmer dep.
@@ -21,15 +31,18 @@ def _norm(token: str) -> str:
 
 
 def _tokenize(text: str) -> list[str]:
-    return [_norm(t) for t in _token_re.findall(text.lower())]
+    tokens = (_norm(t) for t in _token_re.findall(text.lower()))
+    return [t for t in tokens if t not in _STOPWORDS]
 
 
 @dataclass(frozen=True)
 class SearchResult:
     chunk: Chunk
-    score: float        # fused RRF score
+    score: float        # fused RRF score (rank-based; use raw scores for relevance)
     bm25_rank: int | None
     vector_rank: int | None
+    bm25_score: float = 0.0
+    vector_score: float = 0.0
 
 
 class _BM25:
@@ -106,6 +119,8 @@ class KnowledgeBase:
                 score=score,
                 bm25_rank=bm25_rank[i],
                 vector_rank=vec_rank[i],
+                bm25_score=round(bm25_scores[i], 4),
+                vector_score=round(vec_scores[i], 4),
             )
             for score, i in fused[:top_k]
             if score > 0

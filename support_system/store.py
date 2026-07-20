@@ -34,6 +34,21 @@ CREATE TABLE IF NOT EXISTS tickets (
     status TEXT NOT NULL DEFAULT 'open',
     order_id TEXT
 );
+
+CREATE TABLE IF NOT EXISTS review_queue (
+    review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    customer_email TEXT,
+    customer_message TEXT NOT NULL,     -- redacted text only
+    draft_answer TEXT NOT NULL,
+    confidence REAL NOT NULL,
+    reasons TEXT NOT NULL,              -- JSON list of strings
+    trace_id TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    resolved_at TEXT,
+    resolved_by TEXT,
+    resolution TEXT
+);
 """
 
 _NOW = datetime(2026, 7, 19, 12, 0, tzinfo=timezone.utc)
@@ -230,6 +245,73 @@ class SupportStore:
         else:
             rows = self._conn.execute("SELECT * FROM tickets ORDER BY created_at")
         return [dict(r) for r in rows]
+
+    # -- human-review queue -------------------------------------------------
+
+    def add_review_item(
+        self,
+        customer_message: str,
+        draft_answer: str,
+        confidence: float,
+        reasons: list[str],
+        customer_email: str | None = None,
+        trace_id: str | None = None,
+    ) -> dict:
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                """INSERT INTO review_queue
+                   (created_at, customer_email, customer_message, draft_answer,
+                    confidence, reasons, trace_id)
+                   VALUES (?,?,?,?,?,?,?)""",
+                (
+                    datetime.now(timezone.utc).isoformat(),
+                    customer_email,
+                    customer_message,
+                    draft_answer,
+                    confidence,
+                    json.dumps(reasons),
+                    trace_id,
+                ),
+            )
+            review_id = cur.lastrowid
+        return self.get_review_item(review_id)
+
+    def get_review_item(self, review_id: int) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM review_queue WHERE review_id = ?", (review_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        item["reasons"] = json.loads(item["reasons"])
+        return item
+
+    def list_review_queue(self, status: str | None = "open") -> list[dict]:
+        if status:
+            rows = self._conn.execute(
+                "SELECT * FROM review_queue WHERE status = ? ORDER BY created_at",
+                (status,),
+            )
+        else:
+            rows = self._conn.execute("SELECT * FROM review_queue ORDER BY created_at")
+        items = []
+        for row in rows:
+            item = dict(row)
+            item["reasons"] = json.loads(item["reasons"])
+            items.append(item)
+        return items
+
+    def resolve_review_item(
+        self, review_id: int, resolved_by: str, resolution: str
+    ) -> dict | None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                """UPDATE review_queue
+                   SET status='resolved', resolved_at=?, resolved_by=?, resolution=?
+                   WHERE review_id = ?""",
+                (datetime.now(timezone.utc).isoformat(), resolved_by, resolution, review_id),
+            )
+        return self.get_review_item(review_id)
 
     def close(self) -> None:
         self._conn.close()

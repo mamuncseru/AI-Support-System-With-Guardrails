@@ -24,7 +24,7 @@ One commit per phase.
 - [x] **Phase 4 — Input guardrails**: prompt-injection detector (scored
   pattern heuristics), PII redactor (email / phone / credit card / SSN / IBAN),
   guardrail pipeline with block / redact / pass decisions, tests.
-- [ ] **Phase 5 — Agent core**: Anthropic tool-use loop (adaptive thinking,
+- [x] **Phase 5 — Agent core**: Anthropic tool-use loop (adaptive thinking,
   `claude-opus-4-8`), structured final answer (answer + confidence + sources +
   escalation request), scripted offline client, confidence scoring +
   escalation policy, human-review queue, tests.
