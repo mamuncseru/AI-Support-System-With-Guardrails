@@ -14,7 +14,7 @@ One commit per phase.
 
 - [x] **Phase 1 — Scaffold**: git repo, `.venv`, `pyproject.toml`, package
   skeleton (`support_system/`), settings module, pytest wiring, smoke test.
-- [ ] **Phase 2 — Knowledge base**: authored support docs corpus (`docs/`),
+- [x] **Phase 2 — Knowledge base**: authored support docs corpus (`docs/`),
   heading-aware markdown chunker, hybrid retrieval (BM25 + embedding cosine,
   reciprocal-rank fusion), deterministic hash embedder for offline use,
   ingest + search API, tests.
