@@ -1,0 +1,99 @@
+site_name: AI Support System With Guardrails
+site_description: >-
+  A production-style customer-support backend with input guardrails (injection
+  scoring + PII redaction), hybrid BM25+vector RAG, tool use, confidence-scored
+  escalation to a human-review queue, per-request tracing with cost accounting,
+  and a 50-conversation CI eval gate.
+site_url: https://mamuncseru.github.io/AI-Support-System-With-Guardrails/
+repo_url: https://github.com/mamuncseru/AI-Support-System-With-Guardrails
+repo_name: mamuncseru/AI-Support-System-With-Guardrails
+edit_uri: ""
+copyright: Research project
+docs_dir: site_docs
+
+theme:
+  name: material
+  custom_dir: overrides
+  palette:
+    - scheme: default
+      primary: blue grey
+      accent: red
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: blue grey
+      accent: red
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/mamuncseru/AI-Support-System-With-Guardrails
+  generator: false
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - End-to-End Guide: end-to-end.md
+  - Tutorials:
+      - Overview: tutorials/index.md
+      - "01 · Guardrails: injection and PII": tutorials/guardrails.md
+      - "02 · Hybrid RAG knowledge base": tutorials/hybrid-rag.md
+      - "03 · Agent, escalation, and tracing": tutorials/agent-and-escalation.md
+      - "04 · FastAPI backend and eval gate": tutorials/api-and-evals.md
+  - Concepts: concepts.md
+  - Guides:
+      - Switching to live Claude mode: guides/live-mode.md
+      - Extending tools and guardrails: guides/extending.md
+      - Docker Compose deployment: guides/deployment.md
+  - Results: results.md
+  - Roadmap: roadmap.md
+  - Source ↗: https://github.com/mamuncseru/AI-Support-System-With-Guardrails

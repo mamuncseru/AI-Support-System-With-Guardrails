@@ -1,0 +1,251 @@
+{% extends "main.html" %}
+
+{% block content %}
+<style>
+  /* Landing page only: let the sections run edge to edge. */
+  .md-content__inner { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  .md-content__inner::before { display: none; }
+  .md-main__inner.md-grid { margin-top: 0 !important; max-width: 100% !important; }
+  .ag-home .md-content { max-width: 100% !important; }
+  .md-content { max-width: 100% !important; }
+</style>
+
+{# ══════════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-hero">
+  <div class="ag-hero__inner">
+    <div>
+      <span class="ag-badge">Agentic support backend</span>
+      <h1>Customer support with<br><em>guardrails that bite.</em></h1>
+      <p class="ag-hero__sub">
+        A FastAPI customer-support backend for a fictional outdoor-gear retailer
+        (Northwind Outfitters): prompt-injection screening and PII redaction
+        before the model, hybrid BM25 + vector RAG, order lookup and ticket
+        tools, confidence-scored escalation to a human-review queue, full
+        per-request tracing, and a 50-conversation eval gate.
+      </p>
+      <div class="ag-hero__actions">
+        <a href="getting-started/" class="ag-btn ag-btn--primary">Get started →</a>
+        <a href="results/" class="ag-btn ag-btn--outline">See the eval report</a>
+      </div>
+    </div>
+    <div class="ag-hero__code">
+      <div class="ag-window">
+        <div class="ag-window__bar">
+          <span class="ag-window__dot"></span><span class="ag-window__dot"></span><span class="ag-window__dot"></span>
+          <span class="ag-window__title">python evals/run_evals.py --threshold 1.0</span>
+        </div>
+<pre><span class="cm"># 50 graded conversations through ChatService.handle_message</span>
+<span class="kw">category                    passed</span>
+policy_answer               <span class="ok">12/12</span>
+ticket_creation             <span class="ok"> 7/7</span>
+low_confidence_escalation   <span class="ok"> 7/7</span>
+injection_blocked           <span class="ok"> 6/6</span>
+order_status                <span class="ok"> 6/6</span>
+pii_redaction               <span class="ok"> 5/5</span>
+human_request               <span class="ok"> 4/4</span>
+order_not_found             <span class="ok"> 3/3</span>
+<span class="hl">total                       <span class="ok">50/50</span>  (100%)  cost $0.0000</span>
+<span class="cm"># 41,059 input tokens / 4,717 output tokens (scripted offline)</span>
+<span class="cm"># set SUPPORT_LIVE=1 + ANTHROPIC_API_KEY for claude-opus-4-8</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   THE QUESTION
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">The design problem</div>
+    <h2>What does a production-style support agent actually need?</h2>
+    <div class="ag-question">
+      Can a customer-support agent enforce input safety, grounded retrieval,
+      structured confidence escalation, and auditable cost tracing — while
+      running 100% hermetically offline in CI and switching cleanly to a live
+      frontier model?
+    </div>
+    <p class="ag-section__desc">
+      Most support-agent demos stop at a prompt and a vector search. In
+      production, an inbound message must be screened for prompt injection and
+      scrubbed of PII <strong>before</strong> it ever reaches the model or the
+      trace store; weak retrieval must lower confidence instead of producing a
+      confident hallucination; low-confidence or suspicious answers must route
+      to a human-review queue; and every request must emit timed spans and
+      dollar cost. Everything here runs through one entry point,
+      <code>ChatService.handle_message</code>, so the 50-conversation eval suite
+      grades the exact code path the FastAPI service executes.
+    </p>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   DESIGN PRINCIPLES
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Design principles</div>
+    <h2>Four guarantees, enforced in code and tests</h2>
+    <p class="ag-section__desc">
+      Every guarantee below is backed by unit tests, integration tests, and the
+      50-conversation CI eval gate — not left to prompt instructions alone.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-card__icon">🛡️</div>
+        <h3>Guardrails before the model</h3>
+        <p>Weighted pattern ensemble (<code>1 - prod(1 - w)</code>) blocks
+          injections at &ge; 0.7 before any LLM call. PII (emails, phones,
+          Luhn-checked cards, SSNs, IBANs) is replaced with placeholders before
+          the model, logs, or traces see the text.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🔎</div>
+        <h3>Retrieval that can say "no"</h3>
+        <p>Hybrid Okapi BM25 + 384-dim hashed-feature cosine search fused with
+          reciprocal-rank fusion (RRF). Raw BM25 and cosine scores are returned
+          to the agent so off-topic queries map to low confidence instead of
+          hallucinations.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🚦</div>
+        <h3>Confidence with teeth</h3>
+        <p>The agent finishes with a strict JSON schema
+          (<code>AgentAnswer</code>). Confidence &lt; 0.55,
+          <code>needs_human=True</code>, or sub-threshold injection signals
+          (&ge; 0.4) route the draft to the human-review queue.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🧾</div>
+        <h3>Auditable traces &amp; cost</h3>
+        <p>Every request records timed spans (<code>guardrails</code>,
+          <code>agent</code>, <code>escalation</code>), tool calls, token
+          counts, and USD cost from a per-model pricing table to both SQLite
+          and JSONL — with zero raw PII persisted.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   FINDINGS / VERIFIED METRICS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Verified numbers</div>
+    <h2>Hermetic offline CI, zero external dependencies</h2>
+    <p class="ag-section__desc">
+      Every number below comes directly from running <code>pytest</code> and
+      <code>python evals/run_evals.py</code> on the repository. Full breakdowns
+      are on the <a href="results/">results page</a>.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-stat">50 / 50</div>
+        <h3>Eval conversations passed</h3>
+        <p>100% pass rate across all 8 categories (policy, orders, tickets,
+          human handoff, injection blocking, PII redaction, low-confidence
+          escalation), gating GitHub Actions CI.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">86 / 86</div>
+        <h3>Offline unit &amp; API tests</h3>
+        <p>Covers chunking, hybrid retrieval, SQLite store, tool execution,
+          injection &amp; PII guardrails, agent loop, tracing, and every FastAPI
+          endpoint via <code>TestClient</code>.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">31 <small>chunks / 6 docs</small></div>
+        <h3>Heading-aware knowledge base</h3>
+        <p>Six Northwind Outfitters help-center markdown documents chunked on
+          H2 headings and indexed with Okapi BM25 + deterministic 384-dim
+          embeddings.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">0 <small>raw PII leaks</small></div>
+        <h3>Placeholder-only persistence</h3>
+        <p>Verified across unit tests and all 5 PII eval conversations: raw
+          emails, phone numbers, credit cards, SSNs, and IBANs never appear in
+          traces or the review queue.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   TUTORIALS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Learn by doing</div>
+    <h2>Tutorials</h2>
+    <p class="ag-section__desc">Every tutorial runs locally offline with no API keys and no model downloads.</p>
+    <div class="ag-grid">
+      <a href="tutorials/guardrails/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 01</div><h3>Guardrails: injection and PII</h3></div>
+        <div class="ag-tut__body">
+          <p>Score prompt-injection patterns with the weighted ensemble, watch
+            Luhn-validated PII redaction replace sensitive values, and see how
+            sub-threshold signals feed escalation.</p>
+          <div class="ag-tags"><span class="ag-tag">Guardrails</span><span class="ag-tag">Offline</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/hybrid-rag/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 02</div><h3>Hybrid RAG knowledge base</h3></div>
+        <div class="ag-tut__body">
+          <p>Ingest the 6 support docs into 31 heading-aware chunks, run hybrid
+            BM25 + cosine RRF search, and compare raw relevance scores on
+            in-domain vs. off-topic queries.</p>
+          <div class="ag-tags"><span class="ag-tag">Retrieval</span><span class="ag-tag">Offline</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/agent-and-escalation/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 03</div><h3>Agent, escalation, and tracing</h3></div>
+        <div class="ag-tut__body">
+          <p>Drive <code>ChatService</code> through order lookup,
+            ticket creation, low-confidence escalation, and injection blocking,
+            then inspect the persisted spans and review queue.</p>
+          <div class="ag-tags"><span class="ag-tag">Pipeline</span><span class="ag-tag">Tracing</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/api-and-evals/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 04</div><h3>FastAPI backend and eval gate</h3></div>
+        <div class="ag-tut__body">
+          <p>Exercise the HTTP API with <code>TestClient</code> and
+            <code>curl</code>, resolve an escalated review-queue item, and run
+            the 50-conversation CI eval suite.</p>
+          <div class="ag-tags"><span class="ag-tag">FastAPI</span><span class="ag-tag">Evals</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   QUICK START
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Quick start</div>
+    <h2>From clone to running API in two minutes</h2>
+    <p class="ag-section__desc">Everything runs offline by default — no API keys, no GPU, no model downloads.</p>
+    <div class="ag-steps">
+      <div class="ag-step"><div class="ag-step__num">01</div><h4>Clone</h4>
+        <p><code>git clone https://github.com/mamuncseru/AI-Support-System-With-Guardrails</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">02</div><h4>Install</h4>
+        <p><code>pip install -e ".[dev]"</code> (Python 3.11+)</p></div>
+      <div class="ag-step"><div class="ag-step__num">03</div><h4>Test &amp; eval</h4>
+        <p><code>pytest</code> (86 tests) &amp; <code>python evals/run_evals.py</code> (50/50)</p></div>
+      <div class="ag-step"><div class="ag-step__num">04</div><h4>Run the API</h4>
+        <p><code>uvicorn support_system.api.app:app --reload</code></p></div>
+    </div>
+    <a href="getting-started/" class="ag-btn ag-btn--primary">Read the full guide →</a>
+  </div>
+</section>
+{% endblock %}
